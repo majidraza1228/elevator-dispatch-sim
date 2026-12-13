@@ -1,0 +1,10 @@
+=== Passenger statistics ===
+Wait  : min=0.0  max=30.0  avg=8.8  median=2.5  p95=30.0
+Travel: min=3.0  max=9.0  avg=5.8  median=5.5  p95=9.0
+Total : min=4.0  max=36.0  avg=14.5  median=8.5  p95=36.0
+
+=== Elevator statistics ===
+  E1: trips=9  idle_ticks=0  full_arrivals=2
+  E2: trips=3  idle_ticks=28  full_arrivals=0
+
+Total simulation ticks: 36

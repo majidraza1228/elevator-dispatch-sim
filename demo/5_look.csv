@@ -1,0 +1,4 @@
+time,id,source,dest
+0,rider,1,10
+3,down,6,2
+3,up,5,8

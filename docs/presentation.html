@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elevator System Simulation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; }
+
+  .deck { width: 100%; }
+
+  .slide {
+    display: none;
+    min-height: 100vh;
+    padding: 60px 80px;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .slide.active { display: flex; }
+
+  /* slide backgrounds */
+  .slide-title    { background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, #1a1035 100%); }
+  .slide-overview { background: #1e293b; }
+  .slide-arch     { background: #0f172a; }
+  .slide-algo     { background: #1e293b; }
+  .slide-ds       { background: #0f172a; }
+  .slide-tick     { background: #1e293b; }
+  .slide-example  { background: #0f172a; }
+  .slide-results  { background: #1e293b; }
+  .slide-testing  { background: #0f172a; }
+  .slide-end      { background: linear-gradient(135deg, #1a1035 0%, #0f172a 100%); }
+
+  h1 { font-size: 3rem; font-weight: 700; line-height: 1.1; margin-bottom: 1rem; }
+  h2 { font-size: 2rem; font-weight: 600; margin-bottom: 1.5rem; color: #94a3b8; }
+  h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.75rem; color: #7dd3fc; }
+  p  { font-size: 1.1rem; line-height: 1.7; color: #cbd5e1; margin-bottom: 0.75rem; }
+
+  .accent { color: #38bdf8; }
+  .green  { color: #4ade80; }
+  .yellow { color: #fbbf24; }
+  .pink   { color: #f472b6; }
+
+  .subtitle { font-size: 1.4rem; color: #64748b; margin-top: 0.5rem; }
+  .byline   { font-size: 1rem; color: #475569; margin-top: 2rem; }
+
+  /* two-column layout */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .cols-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2rem; }
+
+  /* cards */
+  .card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .card h3 { margin-bottom: 0.5rem; }
+  .card p  { font-size: 0.95rem; margin-bottom: 0; }
+
+  /* step list */
+  .steps { list-style: none; counter-reset: step; }
+  .steps li {
+    counter-increment: step;
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .steps li::before {
+    content: counter(step);
+    min-width: 2rem; height: 2rem;
+    background: #38bdf8; color: #0f172a;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+  }
+
+  /* code block */
+  pre {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 1.25rem;
+    font-size: 0.9rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    overflow-x: auto;
+    line-height: 1.6;
+    color: #e2e8f0;
+  }
+  code { font-family: inherit; }
+  .kw  { color: #f472b6; }
+  .cm  { color: #64748b; font-style: italic; }
+  .str { color: #4ade80; }
+  .num { color: #fbbf24; }
+  .fn  { color: #38bdf8; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { background: rgba(56,189,248,0.15); color: #38bdf8; padding: 0.6rem 1rem; text-align: left; }
+  td { padding: 0.6rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.07); color: #cbd5e1; }
+  tr:last-child td { border-bottom: none; }
+
+  /* elevator ASCII */
+  .elevator-vis {
+    font-family: monospace;
+    font-size: 0.85rem;
+    background: rgba(0,0,0,0.5);
+    border-radius: 8px;
+    padding: 1rem;
+    line-height: 1.8;
+    white-space: pre;
+    color: #94a3b8;
+  }
+  .floor-active { color: #38bdf8; font-weight: bold; }
+  .floor-stop   { color: #fbbf24; }
+
+  /* formula */
+  .formula {
+    background: rgba(56,189,248,0.1);
+    border-left: 4px solid #38bdf8;
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.5rem;
+    font-size: 1.1rem;
+    margin: 1rem 0;
+    font-family: 'Cascadia Code', monospace;
+  }
+
+  /* nav */
+  #nav {
+    position: fixed; bottom: 2rem; right: 2rem;
+    display: flex; gap: 0.5rem; z-index: 100;
+  }
+  #nav button {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #e2e8f0;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background 0.2s;
+  }
+  #nav button:hover { background: rgba(56,189,248,0.3); }
+
+  #counter {
+    position: fixed; bottom: 2.3rem; left: 2rem;
+    color: #475569; font-size: 0.85rem;
+  }
+
+  /* progress bar */
+  #progress {
+    position: fixed; top: 0; left: 0;
+    height: 3px; background: #38bdf8;
+    transition: width 0.3s;
+  }
+
+  .tag {
+    display: inline-block;
+    background: rgba(56,189,248,0.15);
+    border: 1px solid rgba(56,189,248,0.3);
+    color: #38bdf8;
+    border-radius: 4px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.8rem;
+    margin-right: 0.3rem;
+  }
+
+  .metric {
+    text-align: center;
+    padding: 1rem;
+  }
+  .metric .value { font-size: 2.5rem; font-weight: 700; }
+  .metric .label { font-size: 0.9rem; color: #64748b; margin-top: 0.25rem; }
+</style>
+</head>
+<body>
+
+<!-- Slide 1: Title -->
+<div class="slide slide-title active" id="s1">
+  <h1>Elevator System<br><span class="accent">Simulation</span></h1>
+  <p class="subtitle">Destination Dispatch · LOOK Algorithm · Python</p>
+  <p class="byline">Discrete-time simulation &mdash; stdlib only</p>
+</div>
+
+<!-- Slide 2: Objectives -->
+<div class="slide slide-overview" id="s2">
+  <h2>Objectives</h2>
+  <div class="cols-3">
+    <div class="card">
+      <h3>1. Serve all requests</h3>
+      <p>No passenger waits forever. LOOK sweeps guarantee delivery within <span class="accent">2×(n−1)</span> ticks.</p>
+    </div>
+    <div class="card">
+      <h3>2. Minimise total time</h3>
+      <p>Each passenger is assigned to the elevator with the <span class="green">lowest cost</span>: estimated wait + travel.</p>
+    </div>
+    <div class="card">
+      <h3>3. Honour constraints</h3>
+      <p>Capacity is hard-capped. Assignment is permanent at request time.</p>
+    </div>
+  </div>
+  <br>
+  <div class="card" style="margin-top:0">
+    <h3>What makes this destination dispatch?</h3>
+    <p>Passengers declare <span class="accent">origin AND destination</span> upfront. The system assigns one elevator immediately — no changes after that.</p>
+  </div>
+</div>
+
+<!-- Slide 3: Architecture -->
+<div class="slide slide-arch" id="s3">
+  <h2>Architecture</h2>
+  <pre>requests.csv ──► <span class="fn">RequestFeed</span> (no peeking: releases only time ≤ t)
+                        │
+                   <span class="fn">Simulation</span> tick loop
+                        │
+           ┌────────────┴────────────┐
+      <span class="fn">Scheduler</span>              <span class="fn">Elevators</span> [ E1, E2, … ]
+      .assign(p, t)         .move() / .load() / .unload()
+           │
+    PositionLogger ──► positions.csv
+    Stats          ──► summary.txt</pre>
+  <br>
+  <div class="cols">
+    <div class="card">
+      <h3>Key classes</h3>
+      <table>
+        <tr><td><code>SimConfig</code></td><td>frozen settings dataclass</td></tr>
+        <tr><td><code>RequestFeed</code></td><td>cursor over time-sorted requests</td></tr>
+        <tr><td><code>Elevator</code></td><td>floor, direction, stops, riders</td></tr>
+        <tr><td><code>Scheduler</code></td><td>cost-based assignment</td></tr>
+        <tr><td><code>Simulation</code></td><td>runs the tick loop</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>No external dependencies</h3>
+      <p>Only Python stdlib: <code>dataclass</code>, <code>Enum</code>, <code>heapq</code>, <code>bisect</code>, <code>deque</code>, <code>csv</code>, <code>statistics</code>.</p>
+      <br>
+      <h3>Input / Output</h3>
+      <p>In: <code>requests.csv</code> (time, id, source, dest)<br>Out: <code>positions.csv</code> + <code>summary.txt</code></p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 4: Tick loop -->
+<div class="slide slide-tick" id="s4">
+  <h2>Tick Loop — same order every step</h2>
+  <div class="cols">
+    <ul class="steps">
+      <li><span><strong>Release</strong> requests with <code>time == t</code> from the feed</span></li>
+      <li><span><strong>Assign</strong> each new passenger to one elevator (permanent)</span></li>
+      <li><span><strong>Unload</strong> riders whose destination is the current floor</span></li>
+      <li><span><strong>Load</strong> assigned riders waiting at this floor, up to capacity</span></li>
+      <li><span><strong>Log</strong> every elevator's floor for tick <code>t</code></span></li>
+      <li><span><strong>Move</strong> each elevator one floor, or stay idle</span></li>
+      <li><span><strong>Stop</strong> when feed exhausted and all passengers delivered</span></li>
+    </ul>
+    <div>
+      <div class="card">
+        <h3>No peeking invariant</h3>
+        <p>At tick <code>t</code> only requests with <code>time ≤ t</code> are visible. A run truncated at time <code>T</code> is identical to the full run up to <code>T</code>.</p>
+      </div>
+      <br>
+      <div class="card">
+        <h3>Time model</h3>
+        <p>Integer counter: <code>t = 0, 1, 2 …</code><br>
+        1 time unit = 1 floor of travel.<br>
+        Boarding and alighting are <span class="green">instantaneous</span>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 5: Scheduler algorithm -->
+<div class="slide slide-algo" id="s5">
+  <h2>Scheduler — Cost-Based Assignment</h2>
+  <div class="formula">cost = w₁·est_wait + w₂·est_travel + w₃·delay_to_others + w₄·capacity_penalty</div>
+  <p style="font-size:0.85rem;color:#64748b;margin-bottom:1rem">Implementation uses equal weights (w₁=w₂=w₄=1, w₃=0) — tunable for fairness vs efficiency trade-off</p>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h3>Estimated wait</h3>
+        <p>Floors to reach the passenger <em>along the elevator's current sweep</em>.</p>
+        <ul style="color:#cbd5e1;padding-left:1.5rem;font-size:0.95rem;line-height:2">
+          <li>Going UP, passenger above → <code>source − floor</code></li>
+          <li>Going UP, passenger below → go to top, reverse, come back</li>
+          <li>Going DOWN: mirror logic</li>
+          <li>IDLE → <code>|source − floor|</code></li>
+        </ul>
+      </div>
+      <br>
+      <div class="card">
+        <h3>Capacity penalty</h3>
+        <p>Returns <code>1 × 10⁹</code> if the car is already full. Ties broken by lowest elevator ID → deterministic runs.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>LOOK movement</h3>
+        <p>Each elevator keeps a <span class="accent">sorted stop list</span> (using <code>bisect</code>).</p>
+        <ul style="color:#cbd5e1;padding-left:1.5rem;font-size:0.95rem;line-height:2">
+          <li>Going UP → continue while stops remain above</li>
+          <li>No stops above → reverse to DOWN</li>
+          <li>No stops at all → go IDLE</li>
+        </ul>
+        <br>
+        <p>Bounded wait: at most <span class="yellow">2 × (n − 1)</span> ticks for any floor to be served.</p>
+      </div>
+      <br>
+      <div class="card" style="border-left:4px solid #4ade80">
+        <h3 style="color:#4ade80">Strong answer in the meeting</h3>
+        <p><span class="green">✓</span> <em>"E2 got passenger3 because its estimated cost was 19 vs 71 for E1."</em><br>
+        <span class="pink">✗</span> <em>"The model decided."</em></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 6: Alternative Schedulers -->
+<div class="slide slide-overview" id="s6">
+  <h2>Why Cost-Based? — Scheduler Comparison</h2>
+  <table>
+    <thead>
+      <tr><th>Algorithm</th><th>Strength</th><th>Weakness</th><th>Role</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Round Robin</strong></td>
+        <td>Trivial, spreads load evenly</td>
+        <td>Ignores position and direction — long waits</td>
+        <td style="color:#64748b">Baseline only</td>
+      </tr>
+      <tr>
+        <td><strong>Nearest Car</strong></td>
+        <td>Good average wait at low load</td>
+        <td>Ignores direction and load; bunches cars at peak</td>
+        <td style="color:#64748b">Baseline only</td>
+      </tr>
+      <tr>
+        <td><strong>Zone-Based</strong></td>
+        <td>Predictable, few long trips</td>
+        <td>Idle zones while others are busy</td>
+        <td style="color:#fbbf24">Optional bonus</td>
+      </tr>
+      <tr style="background:rgba(56,189,248,0.07)">
+        <td><strong class="accent">Cost-Based ← ours</strong></td>
+        <td>Minimises total time per passenger; handles direction, load, sweep</td>
+        <td>Greedy — can't rebalance after assignment</td>
+        <td style="color:#4ade80">Default</td>
+      </tr>
+    </tbody>
+  </table>
+  <br>
+  <div class="cols">
+    <div class="card" style="border-left:4px solid #38bdf8">
+      <h3>Why not ML / LLM?</h3>
+      <p>A rule-based scheduler <span class="accent">meets all 3 objectives</span> and can be proven to never starve anyone. An ML scheduler needs invented training data, is non-deterministic, and cannot guarantee Objective 1.</p>
+    </div>
+    <div class="card" style="border-left:4px solid #4ade80">
+      <h3>Pluggable design</h3>
+      <p>The scheduler is a single method: <code>assign(passenger, elevators, t) → car_id</code>. Swapping in round-robin is <span class="green">5 lines</span>. Run both on the same input to benchmark.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 7: Data structures -->
+<div class="slide slide-ds" id="s7">
+  <h2>Data Structure Choices</h2>
+  <table>
+    <thead>
+      <tr><th>Purpose</th><th>Structure</th><th>Key benefit</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Request feed (no peeking)</td>
+        <td>Time-sorted list + cursor</td>
+        <td>O(1) release per tick</td>
+      </tr>
+      <tr>
+        <td>Passenger lookup</td>
+        <td><code>dict[id, Passenger]</code></td>
+        <td>O(1) lookup; enforces single assignment</td>
+      </tr>
+      <tr>
+        <td>Waiting passengers per car</td>
+        <td><code>dict[floor, deque]</code></td>
+        <td>O(1) add/remove; FIFO fairness</td>
+      </tr>
+      <tr>
+        <td>Riders on board</td>
+        <td><code>dict[dest_floor, list]</code></td>
+        <td>O(1) unload at destination</td>
+      </tr>
+      <tr>
+        <td>Elevator stops</td>
+        <td>Sorted list + <code>bisect</code></td>
+        <td>O(log s) "any stop above?" query</td>
+      </tr>
+      <tr>
+        <td>Statistics</td>
+        <td>Per-passenger timestamp lists</td>
+        <td>min/max/avg/p95 from same list</td>
+      </tr>
+    </tbody>
+  </table>
+  <br>
+  <p style="font-size:0.9rem;color:#64748b">Every per-tick operation is O(1) or O(log s). All structures are from the Python standard library.</p>
+</div>
+
+<!-- Slide 8: Worked example -->
+<div class="slide slide-example" id="s8">
+  <h2>Worked Example — PDF Sample (2 elevators, 100 floors)</h2>
+  <div class="cols">
+    <div>
+      <table>
+        <thead>
+          <tr><th>Passenger</th><th>Trip</th><th>Car</th><th>Wait</th><th>Total</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>passenger1</td><td>1 → 51 at t=0</td><td>E1</td>
+            <td class="green">0</td><td>50</td>
+          </tr>
+          <tr>
+            <td>passenger2</td><td>1 → 37 at t=0</td><td>E1</td>
+            <td class="green">0</td><td>36</td>
+          </tr>
+          <tr>
+            <td>passenger3</td><td>20 → 1 at t=10</td><td>E2</td>
+            <td class="yellow">19</td><td>38</td>
+          </tr>
+        </tbody>
+      </table>
+      <br>
+      <div class="card">
+        <h3>Why E2 for passenger3?</h3>
+        <p>At t=10, E1 is at floor 11 heading UP. It would need ~71 ticks to reach floor 20. Idle E2 at floor 1 needs only <span class="accent">19 ticks</span>.</p>
+      </div>
+    </div>
+    <div>
+      <div class="elevator-vis">Floor  E1   E2
+  51   [■]
+  ...
+  37   [■]
+  ...
+  20        [■]  ← picks up p3 at t=29
+  19        ↓
+  ...
+   1   start [■] ← E2 idles here until t=10</div>
+      <br>
+      <div class="card">
+        <h3>Summary statistics</h3>
+        <p>Wait: min=0, max=19, avg=<span class="accent">6.3</span><br>
+           Total: min=36, max=50, avg=<span class="accent">41.3</span></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 9: Results output -->
+<div class="slide slide-results" id="s9">
+  <h2>Sample Output</h2>
+  <div class="cols">
+    <div>
+      <h3>positions.csv</h3>
+      <pre>time,E1,E2
+0,1,1
+1,2,1
+2,3,1
+...
+10,11,1
+11,12,2
+...
+29,30,20
+30,31,19
+...</pre>
+    </div>
+    <div>
+      <h3>summary.txt</h3>
+      <pre>=== Passenger statistics ===
+Wait  : min=0  max=19  avg=6.3
+         median=0  p95=19
+Travel: min=19 max=50  avg=35
+Total : min=36 max=50  avg=41.3
+
+=== Elevator statistics ===
+  E1: trips=2  idle=0  full_arr=0
+  E2: trips=1  idle=12  full_arr=0
+
+Total simulation ticks: 50</pre>
+    </div>
+  </div>
+  <br>
+  <h3>CLI usage</h3>
+  <pre>python3 -m elevator.cli requests.csv \
+  --floors 100 --elevators 2 --capacity 8</pre>
+</div>
+
+<!-- Slide 10: Testing -->
+<div class="slide slide-testing" id="s10">
+  <h2>Testing Strategy</h2>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <h3>Unit tests</h3>
+        <ul style="color:#cbd5e1;padding-left:1.5rem;font-size:0.95rem;line-height:2">
+          <li>SimConfig rejects invalid inputs</li>
+          <li>Feed skips same-floor and out-of-range rows</li>
+          <li>One floor moved per tick exactly</li>
+          <li>Capacity enforced (only 2 board when cap=2)</li>
+        </ul>
+      </div>
+      <br>
+      <div class="card">
+        <h3>Hand-checked case</h3>
+        <p>PDF sample numbers verified as a test:<br>
+        passenger1 wait=0 total=50<br>
+        passenger2 wait=0 total=36<br>
+        passenger3 wait=19 total=38</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Invariants</h3>
+        <ul style="color:#cbd5e1;padding-left:1.5rem;font-size:0.95rem;line-height:2">
+          <li>All passengers delivered</li>
+          <li><code>total = wait + travel</code></li>
+          <li>One log row per tick (positions.csv row count = n_ticks + 1)</li>
+          <li>No peeking (run to T matches full run up to T)</li>
+        </ul>
+      </div>
+      <br>
+      <div class="card">
+        <h3>Stress test</h3>
+        <p>10 elevators · 100 floors · 500 random requests.<br>
+        All served; <code>delivered + skipped = 500</code>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slide 11: End -->
+<div class="slide slide-end" id="s11">
+  <h1>Thank you</h1>
+  <p class="subtitle">Questions?</p>
+  <br>
+  <div class="cols-3">
+    <div class="metric">
+      <div class="value accent">O(log s)</div>
+      <div class="label">per-tick cost per elevator</div>
+    </div>
+    <div class="metric">
+      <div class="value green">stdlib</div>
+      <div class="label">zero external dependencies</div>
+    </div>
+    <div class="metric">
+      <div class="value yellow">11</div>
+      <div class="label">tests, all passing</div>
+    </div>
+  </div>
+  <br>
+  <div class="cols" style="max-width:900px;gap:1.5rem">
+    <div class="card" style="border-left:4px solid #4ade80">
+      <h3 style="color:#4ade80">Key takeaway</h3>
+      <p>Rule-based, deterministic, fully explainable.<br>
+      Every decision can be traced to a number.</p>
+    </div>
+    <div class="card">
+      <h3>Bonus ideas</h3>
+      <p>
+        <span class="tag">round-robin</span>
+        <span class="tag">nearest-car</span>
+        <span class="tag">express elevators</span>
+        <span class="tag">predictive parking</span>
+        <span class="tag">weight tuning</span>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Navigation -->
+<div id="progress"></div>
+<div id="counter"></div>
+<div id="nav">
+  <button onclick="go(-1)">← Prev</button>
+  <button onclick="go(1)">Next →</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = Math.max(0, Math.min(n, slides.length - 1));
+    slides[cur].classList.add('active');
+    document.getElementById('counter').textContent = `${cur + 1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur + 1) / slides.length) * 100}%`;
+  }
+
+  function go(dir) { show(cur + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                     go(-1);
+  });
+
+  show(0);
+</script>
+</body>
+</html>

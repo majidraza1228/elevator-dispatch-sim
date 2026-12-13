@@ -1,0 +1,18 @@
+=== Passenger statistics ===
+Wait  : min=0.0  max=860.0  avg=244.9  median=196.5  p95=653.0
+Travel: min=1.0  max=185.0  avg=67.3  median=66.0  p95=143.0
+Total : min=3.0  max=934.0  avg=312.2  median=256.5  p95=733.0
+
+=== Elevator statistics ===
+  E1: trips=75  idle_ticks=203  full_arrivals=99
+  E2: trips=96  idle_ticks=132  full_arrivals=119
+  E3: trips=110  idle_ticks=2  full_arrivals=214
+  E4: trips=54  idle_ticks=78  full_arrivals=113
+  E5: trips=70  idle_ticks=368  full_arrivals=53
+  E6: trips=11  idle_ticks=766  full_arrivals=0
+  E7: trips=34  idle_ticks=372  full_arrivals=40
+  E8: trips=9  idle_ticks=773  full_arrivals=0
+  E9: trips=25  idle_ticks=572  full_arrivals=9
+  E10: trips=12  idle_ticks=776  full_arrivals=0
+
+Total simulation ticks: 962
